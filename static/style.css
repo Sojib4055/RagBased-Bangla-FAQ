@@ -1,0 +1,18 @@
+body { font-family: 'Inter', 'Segoe UI', sans-serif; background: #f7f7fb; margin: 0; display: flex; justify-content: center; padding: 20px; color: #222; }
+.chat-shell { width: 100%; max-width: 420px; background: #ffffff; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); overflow: hidden; display: flex; flex-direction: column; border: 1px solid #eaeaea; }
+.chat-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fafafa; border-bottom: 1px solid #ededed; }
+.bot-avatar { width: 36px; height: 36px; border-radius: 50%; background: #6b43ff; display: grid; place-items: center; font-size: 18px; color: #fff; font-weight: 700; }
+.bot-name { font-weight: 700; }
+.bot-subtitle { font-size: 12px; color: #667085; }
+.chat-window { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #fdfdfd; }
+.bubble { max-width: 82%; padding: 12px 14px; border-radius: 18px; line-height: 1.5; font-size: 14px; }
+.bubble.bot { background: #6b43ff; color: #fff; border-top-left-radius: 6px; align-self: flex-start; }
+.bubble.user { background: #f1f3f5; color: #111; border-top-right-radius: 6px; align-self: flex-end; }
+.chat-input-area { padding: 10px 12px; background: #fafafa; border-top: 1px solid #ededed; }
+#textForm { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+#textForm input { padding: 12px 14px; border-radius: 24px; border: 1px solid #d0d5dd; background: #fff; color: #111; font-size: 14px; }
+.send-btn { border: 0; background: #6b43ff; color: #fff; padding: 0 14px; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-weight: 700; }
+.icon-btn { border: 0; background: #f1f3f5; color: #6b43ff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; display: grid; place-items: center; }
+.status-row { display: flex; align-items: center; padding: 4px 6px 0 6px; }
+.status-text { font-size: 12px; color: #667085; }
+audio { width: 100%; margin-top: 6px; }

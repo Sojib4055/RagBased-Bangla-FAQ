@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <title>বাংলা RAG Chatbot</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="chat-shell">
+    <header class="chat-header">
+      <div class="bot-avatar">M</div>
+      <div>
+        <div class="bot-name">Bangla RAG Chatbot</div>
+        
+      </div>
+    </header>
+
+    <main id="chatWindow" class="chat-window">
+      <div class="bubble bot">স্বাগতম! প্রশ্ন করুন</div>
+    </main>
+
+    <footer class="chat-input-area">
+      <form id="textForm">
+        <button type="button" id="micBtn" class="icon-btn" aria-label="Record voice">🎤</button>
+        <input id="question_bn" name="question_bn" type="text" placeholder="প্রশ্ন লিখুন..." autocomplete="off" />
+        <button type="submit" class="send-btn" aria-label="Send">➤</button>
+      </form>
+      <div class="status-row">
+        <span id="micStatus" class="status-text">ক্লিক করে বলুন</span>
+      </div>
+      <audio id="voicePlayer" controls style="display:none;"></audio>
+    </footer>
+  </div>
+
+  <script>
+    const chatWindow = document.getElementById('chatWindow');
+    const textForm = document.getElementById('textForm');
+    const questionInput = document.getElementById('question_bn');
+    const micBtn = document.getElementById('micBtn');
+    const micStatus = document.getElementById('micStatus');
+    const voicePlayer = document.getElementById('voicePlayer');
+
+    let mediaRecorder = null;
+    let chunks = [];
+    let isRecording = false;
+    let recordTimer = null;
+
+    function addBubble(text, who = 'bot') {
+      const div = document.createElement('div');
+      div.className = `bubble ${who}`;
+      div.textContent = text;
+      chatWindow.appendChild(div);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function callAsk(question_bn) {
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question_bn })
+      });
+      if (!res.ok) throw new Error('ask failed');
+      return await res.json();
+    }
+
+    async function callStt(blob) {
+      const fd = new FormData();
+      fd.append('file', blob, 'voice.wav');
+      const res = await fetch('/voice/stt', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.text_bn) throw new Error('STT failed');
+      return data.text_bn;
+    }
+
+    async function callTts(text) {
+      const fd = new FormData();
+      fd.append('text_bn', text);
+      const res = await fetch('/voice/tts', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error('TTS failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      voicePlayer.src = url;
+      voicePlayer.style.display = 'block';
+      await voicePlayer.play().catch(() => {});
+    }
+
+    async function handleTextSubmit(question_bn, wantVoice) {
+      addBubble(question_bn, 'user');
+      try {
+        const data = await callAsk(question_bn);
+        addBubble(data.answer, 'bot');
+        if (wantVoice) {
+          await callTts(data.answer);
+        }
+      } catch (e) {
+        addBubble('দুঃখিত, কিছু সমস্যা হয়েছে।', 'bot');
+      }
+    }
+
+    textForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = questionInput.value.trim();
+      if (!q) return;
+      questionInput.value = '';
+      await handleTextSubmit(q, false); // text input -> text only
+    });
+
+    micBtn.addEventListener('click', async () => {
+      if (isRecording && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        chunks = [];
+        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: 'audio/wav' });
+          isRecording = false;
+          if (recordTimer) { clearTimeout(recordTimer); recordTimer = null; }
+          micBtn.textContent = '🎤';
+          micStatus.textContent = 'অডিও পাঠানো হচ্ছে...';
+          try {
+            const text = await callStt(blob);
+            addBubble(text, 'user');
+            micStatus.textContent = 'উত্তর আনা হচ্ছে...';
+            const data = await callAsk(text);
+            addBubble(data.answer, 'bot');
+            await callTts(data.answer); // voice input -> voice + text out
+            micStatus.textContent = 'ক্লিক করে বলুন';
+          } catch (err) {
+            micStatus.textContent = 'STT/TTS ব্যর্থ হয়েছে।';
+          }
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        micBtn.textContent = '⏹️';
+        micStatus.textContent = 'শুনছে (সর্বোচ্চ 5 সেকেন্ড)...';
+        recordTimer = setTimeout(() => {
+          if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
+        }, 5000);
+      } catch (err) {
+        micStatus.textContent = 'মাইক্রোফোন অনুমতি নেই।';
+      }
+    });
+  </script>
+</body>
+</html>
